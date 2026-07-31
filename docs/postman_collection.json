@@ -1,48 +1,64 @@
 {
   "info": {
     "name": "Internship Management and Task Tracking System",
-    "description": "REST API collection for the Internship Management and Task Tracking System backend.",
+    "description": "Full route coverage for the Internship Management and Task Tracking System backend. Import into Postman, run folders top-to-bottom (or use Collection Runner on the whole collection) — logins capture bearer tokens automatically and created resources capture their IDs automatically, so every request is ready to send with no manual copy-pasting. Requires the backend running locally (default http://localhost:8080) with the seeded sample data (admin@internship.com / Admin@123, nimal@intern.com / Intern@123, kamala@intern.com / Intern@123, sunil@intern.com / Intern@123 [deactivated]).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const today = new Date();",
+          "const near = new Date(today); near.setDate(today.getDate() + 30);",
+          "const far = new Date(today); far.setDate(today.getDate() + 180);",
+          "pm.collectionVariables.set('futureDeadlineNear', near.toISOString().split('T')[0]);",
+          "pm.collectionVariables.set('futureDeadlineFar', far.toISOString().split('T')[0]);"
+        ]
+      }
+    }
+  ],
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "adminToken", "value": "" },
     { "key": "internToken", "value": "" },
-    { "key": "internId", "value": "" },
+    { "key": "kamalaToken", "value": "" },
+    { "key": "nimalId", "value": "" },
+    { "key": "newInternId", "value": "" },
+    { "key": "newInternEmail", "value": "" },
     { "key": "projectId", "value": "" },
     { "key": "taskId", "value": "" },
-    { "key": "workLogId", "value": "" }
+    { "key": "workLogId", "value": "" },
+    { "key": "futureDeadlineNear", "value": "" },
+    { "key": "futureDeadlineFar", "value": "" },
+    { "key": "workLogDate", "value": "" }
   ],
   "item": [
     {
-      "name": "Auth",
+      "name": "1. Auth",
       "item": [
         {
-          "name": "Login (Admin)",
+          "name": "Login as Admin",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Token present', () => pm.expect(json.token).to.be.a('string'));",
+            "pm.collectionVariables.set('adminToken', json.token);"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@internship.com\",\n  \"password\": \"Admin@123\"\n}"
-            },
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@internship.com\",\n  \"password\": \"Admin@123\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
           }
         },
         {
-          "name": "Login (Intern)",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"nimal@intern.com\",\n  \"password\": \"Intern@123\"\n}"
-            },
-            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
-          }
-        },
-        {
-          "name": "Current user",
+          "name": "Get current user (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Role is ADMIN', () => pm.expect(pm.response.json().role).to.eql('ADMIN'));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -50,7 +66,75 @@
           }
         },
         {
+          "name": "Login as Intern (Nimal)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.collectionVariables.set('internToken', json.token);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"nimal@intern.com\",\n  \"password\": \"Intern@123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Login as Intern (Kamala)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.collectionVariables.set('kamalaToken', json.token);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"kamala@intern.com\",\n  \"password\": \"Intern@123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Get current user (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Role is INTERN', () => pm.expect(pm.response.json().role).to.eql('INTERN'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] }
+          }
+        },
+        {
+          "name": "Login - wrong password (expect 401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 401', () => pm.response.to.have.status(401));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@internship.com\",\n  \"password\": \"WrongPassword\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Login - validation error (expect 400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('Has fieldErrors', () => pm.expect(pm.response.json().fieldErrors).to.be.an('object'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
           "name": "Logout",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -60,76 +144,42 @@
       ]
     },
     {
-      "name": "Interns",
+      "name": "2. Security checks (no token / wrong role)",
       "item": [
         {
-          "name": "Create intern",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Nimal Perera\",\n  \"email\": \"nimal@intern.com\",\n  \"password\": \"Intern@123\",\n  \"internId\": \"IT21001234\",\n  \"phone\": \"0771234567\",\n  \"university\": \"University of Moratuwa\"\n}"
-            },
-            "url": { "raw": "{{baseUrl}}/api/interns", "host": ["{{baseUrl}}"], "path": ["api", "interns"] }
-          }
-        },
-        {
-          "name": "List interns",
+          "name": "No token on protected route (expect 401)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 401', () => pm.response.to.have.status(401));",
+            "pm.test('JSON error shape', () => pm.expect(pm.response.json().status).to.eql(401));"
+          ]}}],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": {
-              "raw": "{{baseUrl}}/api/interns?search=&active=&page=0&size=10&sortBy=createdAt&sortDir=desc",
-              "host": ["{{baseUrl}}"], "path": ["api", "interns"],
-              "query": [
-                { "key": "search", "value": "" }, { "key": "active", "value": "" },
-                { "key": "page", "value": "0" }, { "key": "size", "value": "10" },
-                { "key": "sortBy", "value": "createdAt" }, { "key": "sortDir", "value": "desc" }
-              ]
-            }
+            "url": { "raw": "{{baseUrl}}/api/tasks", "host": ["{{baseUrl}}"], "path": ["api", "tasks"] }
           }
         },
         {
-          "name": "Get intern by id",
+          "name": "Wrong role on admin-only route (expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+          ]}}],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/api/interns/{{internId}}", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{internId}}"] }
+            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/tasks", "host": ["{{baseUrl}}"], "path": ["api", "tasks"] }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "3. Interns",
+      "item": [
         {
-          "name": "Update intern",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Nimal Perera\",\n  \"internId\": \"IT21001234\",\n  \"phone\": \"0771234567\",\n  \"university\": \"University of Moratuwa\"\n}"
-            },
-            "url": { "raw": "{{baseUrl}}/api/interns/{{internId}}", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{internId}}"] }
-          }
-        },
-        {
-          "name": "Activate/deactivate intern",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
-            ],
-            "body": { "mode": "raw", "raw": "{\n  \"active\": false\n}" },
-            "url": { "raw": "{{baseUrl}}/api/interns/{{internId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{internId}}", "status"] }
-          }
-        },
-        {
-          "name": "My profile (Intern)",
+          "name": "Get my profile (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.collectionVariables.set('nimalId', json.id);"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
@@ -138,6 +188,10 @@
         },
         {
           "name": "Update my profile (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Phone updated', () => pm.expect(pm.response.json().phone).to.eql('0779998888'));"
+          ]}}],
           "request": {
             "method": "PUT",
             "header": [
@@ -147,14 +201,16 @@
             "body": { "mode": "raw", "raw": "{\n  \"phone\": \"0779998888\",\n  \"university\": \"University of Moratuwa\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/interns/me", "host": ["{{baseUrl}}"], "path": ["api", "interns", "me"] }
           }
-        }
-      ]
-    },
-    {
-      "name": "Projects",
-      "item": [
+        },
         {
-          "name": "Create project",
+          "name": "Create intern",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Role is not exposed as password', () => pm.expect(json.password).to.be.undefined);",
+            "pm.collectionVariables.set('newInternId', json.id);",
+            "pm.collectionVariables.set('newInternEmail', json.email);"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [
@@ -163,13 +219,149 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Internship Portal Revamp\",\n  \"description\": \"Rebuild the internship portal\",\n  \"technologies\": [\"Spring Boot\", \"React\"],\n  \"deadline\": \"2026-12-31\",\n  \"assignedInternIds\": [\"{{internId}}\"]\n}"
+              "raw": "{\n  \"fullName\": \"Postman Test Intern\",\n  \"email\": \"test.intern.{{$timestamp}}@intern.com\",\n  \"password\": \"Intern@123\",\n  \"internId\": \"IT21{{$timestamp}}\",\n  \"phone\": \"0770000000\",\n  \"university\": \"Test University\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/interns", "host": ["{{baseUrl}}"], "path": ["api", "interns"] }
+          }
+        },
+        {
+          "name": "Create intern - duplicate email (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Duplicate\",\n  \"email\": \"nimal@intern.com\",\n  \"password\": \"Intern@123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/interns", "host": ["{{baseUrl}}"], "path": ["api", "interns"] }
+          }
+        },
+        {
+          "name": "List interns (search + pagination)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Has paged shape', () => pm.expect(pm.response.json()).to.have.property('content'));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/interns?search=nimal&active=true&page=0&size=10&sortBy=createdAt&sortDir=desc",
+              "host": ["{{baseUrl}}"], "path": ["api", "interns"],
+              "query": [
+                { "key": "search", "value": "nimal" }, { "key": "active", "value": "true" },
+                { "key": "page", "value": "0" }, { "key": "size", "value": "10" },
+                { "key": "sortBy", "value": "createdAt" }, { "key": "sortDir", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get intern by id",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/interns/{{newInternId}}", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{newInternId}}"] }
+          }
+        },
+        {
+          "name": "Update intern",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Full name updated', () => pm.expect(pm.response.json().fullName).to.eql('Postman Test Intern (Updated)'));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Postman Test Intern (Updated)\",\n  \"phone\": \"0771112222\",\n  \"university\": \"Test University\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/interns/{{newInternId}}", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{newInternId}}"] }
+          }
+        },
+        {
+          "name": "Deactivate intern",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('active is false', () => pm.expect(pm.response.json().active).to.eql(false));"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"active\": false\n}" },
+            "url": { "raw": "{{baseUrl}}/api/interns/{{newInternId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{newInternId}}", "status"] }
+          }
+        },
+        {
+          "name": "Login as deactivated intern (expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+            "pm.test('Message mentions deactivated', () => pm.expect(pm.response.json().message).to.include('deactivated'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{newInternEmail}}\",\n  \"password\": \"Intern@123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Reactivate intern",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('active is true', () => pm.expect(pm.response.json().active).to.eql(true));"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"active\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/interns/{{newInternId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "interns", "{{newInternId}}", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Projects",
+      "item": [
+        {
+          "name": "Create project (assign Nimal)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Status is PLANNING', () => pm.expect(json.status).to.eql('PLANNING'));",
+            "pm.collectionVariables.set('projectId', json.id);"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test Project\",\n  \"description\": \"Created via Postman collection run\",\n  \"technologies\": [\"Spring Boot\", \"React\"],\n  \"deadline\": \"{{futureDeadlineFar}}\",\n  \"assignedInternIds\": [\"{{nimalId}}\"]\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/projects", "host": ["{{baseUrl}}"], "path": ["api", "projects"] }
           }
         },
         {
           "name": "List projects (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -177,23 +369,45 @@
           }
         },
         {
-          "name": "My projects (Intern)",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
-            "url": { "raw": "{{baseUrl}}/api/projects/my", "host": ["{{baseUrl}}"], "path": ["api", "projects", "my"] }
-          }
-        },
-        {
-          "name": "Get project by id",
+          "name": "Get project by id (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Includes assigned intern summaries', () => pm.expect(pm.response.json().assignedInterns).to.be.an('array'));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Get project by id (assigned Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Get project by id (unassigned Intern, expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{kamalaToken}}" }],
             "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
           }
         },
         {
           "name": "Update project",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status is ACTIVE', () => pm.expect(pm.response.json().status).to.eql('ACTIVE'));"
+          ]}}],
           "request": {
             "method": "PUT",
             "header": [
@@ -202,38 +416,69 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Internship Portal Revamp\",\n  \"description\": \"Rebuild the internship portal\",\n  \"technologies\": [\"Spring Boot\", \"React\"],\n  \"deadline\": \"2026-12-31\",\n  \"status\": \"ACTIVE\"\n}"
+              "raw": "{\n  \"name\": \"Postman Test Project\",\n  \"description\": \"Updated via Postman collection run\",\n  \"technologies\": [\"Spring Boot\", \"React\", \"MongoDB\"],\n  \"deadline\": \"{{futureDeadlineFar}}\",\n  \"status\": \"ACTIVE\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
           }
         },
         {
-          "name": "Update assigned interns",
+          "name": "Update assigned interns - invalid id (expect 404)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+          ]}}],
           "request": {
             "method": "PATCH",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{adminToken}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"internIds\": [\"{{internId}}\"]\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"internIds\": [\"000000000000000000000000\"]\n}" },
             "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}/interns", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}", "interns"] }
           }
         },
         {
-          "name": "Delete project",
+          "name": "Update assigned interns (valid)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
-            "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"internIds\": [\"{{nimalId}}\"]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}/interns", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}", "interns"] }
+          }
+        },
+        {
+          "name": "My projects (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Includes the test project', () => {",
+            "  const ids = pm.response.json().map(p => p.id);",
+            "  pm.expect(ids).to.include(pm.collectionVariables.get('projectId'));",
+            "});"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects/my", "host": ["{{baseUrl}}"], "path": ["api", "projects", "my"] }
           }
         }
       ]
     },
     {
-      "name": "Tasks",
+      "name": "5. Tasks",
       "item": [
         {
-          "name": "Create task",
+          "name": "Create task (assign Nimal)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Status is TODO', () => pm.expect(json.status).to.eql('TODO'));",
+            "pm.collectionVariables.set('taskId', json.id);"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [
@@ -242,29 +487,35 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Build login page\",\n  \"description\": \"Implement the login UI\",\n  \"projectId\": \"{{projectId}}\",\n  \"assignedInternId\": \"{{internId}}\",\n  \"priority\": \"HIGH\",\n  \"deadline\": \"2026-09-30\"\n}"
+              "raw": "{\n  \"title\": \"Postman Test Task\",\n  \"description\": \"Created via Postman collection run\",\n  \"projectId\": \"{{projectId}}\",\n  \"assignedInternId\": \"{{nimalId}}\",\n  \"priority\": \"HIGH\",\n  \"deadline\": \"{{futureDeadlineNear}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/tasks", "host": ["{{baseUrl}}"], "path": ["api", "tasks"] }
           }
         },
         {
-          "name": "List tasks (Admin)",
+          "name": "List tasks (Admin, filtered)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": { "raw": "{{baseUrl}}/api/tasks?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["api", "tasks"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }] }
+            "url": {
+              "raw": "{{baseUrl}}/api/tasks?status=TODO&priority=HIGH&projectId={{projectId}}&page=0&size=10",
+              "host": ["{{baseUrl}}"], "path": ["api", "tasks"],
+              "query": [
+                { "key": "status", "value": "TODO" }, { "key": "priority", "value": "HIGH" },
+                { "key": "projectId", "value": "{{projectId}}" },
+                { "key": "page", "value": "0" }, { "key": "size", "value": "10" }
+              ]
+            }
           }
         },
         {
-          "name": "My tasks (Intern)",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
-            "url": { "raw": "{{baseUrl}}/api/tasks/my", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "my"] }
-          }
-        },
-        {
-          "name": "Get task by id",
+          "name": "Get task by id (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -272,7 +523,32 @@
           }
         },
         {
-          "name": "Update task",
+          "name": "Get task by id (assignee Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}"] }
+          }
+        },
+        {
+          "name": "Get task by id (different Intern, expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{kamalaToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}"] }
+          }
+        },
+        {
+          "name": "Update task (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "PUT",
             "header": [
@@ -281,49 +557,172 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Build login page\",\n  \"description\": \"Implement the login UI\",\n  \"priority\": \"HIGH\",\n  \"deadline\": \"2026-09-30\",\n  \"assignedInternId\": \"{{internId}}\"\n}"
+              "raw": "{\n  \"title\": \"Postman Test Task (Updated)\",\n  \"description\": \"Updated via Postman collection run\",\n  \"priority\": \"CRITICAL\",\n  \"deadline\": \"{{futureDeadlineNear}}\",\n  \"assignedInternId\": \"{{nimalId}}\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}"] }
           }
         },
         {
-          "name": "Update task status (Intern)",
+          "name": "Invalid transition TODO -> SUBMITTED (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
           "request": {
             "method": "PATCH",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{internToken}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"progressPercentage\": 10\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"SUBMITTED\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "status"] }
           }
         },
         {
-          "name": "Submit task (Intern)",
+          "name": "Update status: TODO -> IN_PROGRESS (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Task status is IN_PROGRESS', () => pm.expect(json.status).to.eql('IN_PROGRESS'));",
+            "pm.test('Progress bumped to at least 1', () => pm.expect(json.progressPercentage).to.be.at.least(1));"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{internToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "status"] }
+          }
+        },
+        {
+          "name": "Update status by wrong intern (expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{kamalaToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_PROGRESS\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "status"] }
+          }
+        },
+        {
+          "name": "Submit with no links/notes (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{internToken}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"repositoryLink\": \"https://github.com/example/repo\",\n  \"notes\": \"Ready for review\"\n}" },
+            "body": { "mode": "raw", "raw": "{}" },
             "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/submit", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "submit"] }
           }
         },
         {
-          "name": "Review task (Admin)",
+          "name": "Submit task (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Task status is SUBMITTED', () => pm.expect(pm.response.json().status).to.eql('SUBMITTED'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{internToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"repositoryLink\": \"https://github.com/example/postman-test-repo\",\n  \"notes\": \"Ready for review\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/submit", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "submit"] }
+          }
+        },
+        {
+          "name": "Review - request revision (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Task status is REVISION_REQUIRED', () => pm.expect(pm.response.json().status).to.eql('REVISION_REQUIRED'));"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{adminToken}}" }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"action\": \"APPROVED\",\n  \"comment\": \"Great work\"\n}" },
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"REVISION_REQUESTED\",\n  \"comment\": \"Please add tests before resubmitting\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/review", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "review"] }
           }
         },
         {
-          "name": "Delete task",
+          "name": "Resubmit task (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('Task status is SUBMITTED', () => pm.expect(pm.response.json().status).to.eql('SUBMITTED'));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{internToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Added tests as requested\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/submit", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "submit"] }
+          }
+        },
+        {
+          "name": "Review - approve (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Task status is COMPLETED', () => pm.expect(json.status).to.eql('COMPLETED'));",
+            "pm.test('Progress is 100', () => pm.expect(json.progressPercentage).to.eql(100));",
+            "pm.test('Feedback history has 2 entries', () => pm.expect(json.feedbackHistory.length).to.eql(2));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"APPROVED\",\n  \"comment\": \"Great work, approved\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/review", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "review"] }
+          }
+        },
+        {
+          "name": "Review already-completed task (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"action\": \"APPROVED\",\n  \"comment\": \"again\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tasks/{{taskId}}/review", "host": ["{{baseUrl}}"], "path": ["api", "tasks", "{{taskId}}", "review"] }
+          }
+        },
+        {
+          "name": "Delete project while it has a task (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Delete task (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+          ]}}],
           "request": {
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -333,10 +732,24 @@
       ]
     },
     {
-      "name": "Work Logs",
+      "name": "6. Work Logs",
       "item": [
         {
           "name": "Create work log (Intern)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "const today = new Date();",
+              "const daysAgo = Math.floor(Math.random() * 1000) + 5;",
+              "const past = new Date(today); past.setDate(today.getDate() - daysAgo);",
+              "pm.collectionVariables.set('workLogDate', past.toISOString().split('T')[0]);"
+            ]}},
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('reviewed is false', () => pm.expect(json.reviewed).to.eql(false));",
+              "pm.collectionVariables.set('workLogId', json.id);"
+            ]}}
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -345,21 +758,63 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"logDate\": \"2026-07-31\",\n  \"completedWork\": \"Set up login page\",\n  \"currentWork\": \"Writing tests\",\n  \"challenges\": \"None\",\n  \"hoursWorked\": 6,\n  \"nextDayPlan\": \"Deploy to staging\"\n}"
+              "raw": "{\n  \"logDate\": \"{{workLogDate}}\",\n  \"completedWork\": \"Set up the Postman test suite\",\n  \"currentWork\": \"Verifying every route\",\n  \"challenges\": \"None\",\n  \"hoursWorked\": 6,\n  \"nextDayPlan\": \"Review edge cases\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/worklogs", "host": ["{{baseUrl}}"], "path": ["api", "worklogs"] }
+          }
+        },
+        {
+          "name": "Create duplicate work log same date (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{internToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logDate\": \"{{workLogDate}}\",\n  \"completedWork\": \"x\",\n  \"currentWork\": \"y\",\n  \"hoursWorked\": 2,\n  \"nextDayPlan\": \"z\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/worklogs", "host": ["{{baseUrl}}"], "path": ["api", "worklogs"] }
+          }
+        },
+        {
+          "name": "Create work log with hours > 24 (expect 400)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+          ]}}],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{internToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"logDate\": \"2020-01-01\",\n  \"completedWork\": \"x\",\n  \"currentWork\": \"y\",\n  \"hoursWorked\": 30,\n  \"nextDayPlan\": \"z\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/worklogs", "host": ["{{baseUrl}}"], "path": ["api", "worklogs"] }
           }
         },
         {
           "name": "My work logs (Intern)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
-            "url": { "raw": "{{baseUrl}}/api/worklogs/my", "host": ["{{baseUrl}}"], "path": ["api", "worklogs", "my"] }
+            "url": { "raw": "{{baseUrl}}/api/worklogs/my?page=0&size=10", "host": ["{{baseUrl}}"], "path": ["api", "worklogs", "my"], "query": [{ "key": "page", "value": "0" }, { "key": "size", "value": "10" }] }
           }
         },
         {
-          "name": "Update work log (Intern, owner, unreviewed)",
+          "name": "Update work log (owner, unreviewed)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "PUT",
             "header": [
@@ -368,13 +823,16 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"completedWork\": \"Set up login page and tests\",\n  \"currentWork\": \"Writing tests\",\n  \"challenges\": \"None\",\n  \"hoursWorked\": 6.5,\n  \"nextDayPlan\": \"Deploy to staging\"\n}"
+              "raw": "{\n  \"completedWork\": \"Set up the Postman test suite and ran it\",\n  \"currentWork\": \"Verifying every route\",\n  \"challenges\": \"None\",\n  \"hoursWorked\": 6.5,\n  \"nextDayPlan\": \"Review edge cases\"\n}"
             },
             "url": { "raw": "{{baseUrl}}/api/worklogs/{{workLogId}}", "host": ["{{baseUrl}}"], "path": ["api", "worklogs", "{{workLogId}}"] }
           }
         },
         {
           "name": "List all work logs (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -382,7 +840,10 @@
           }
         },
         {
-          "name": "Get work log by id",
+          "name": "Get work log by id (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -390,7 +851,24 @@
           }
         },
         {
+          "name": "Get work log by id (different Intern, expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{kamalaToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/worklogs/{{workLogId}}", "host": ["{{baseUrl}}"], "path": ["api", "worklogs", "{{workLogId}}"] }
+          }
+        },
+        {
           "name": "Comment on work log (Admin)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('reviewed is true', () => pm.expect(json.reviewed).to.eql(true));",
+            "pm.test('supervisorComment set', () => pm.expect(json.supervisorComment).to.eql('Good progress, keep it up'));"
+          ]}}],
           "request": {
             "method": "POST",
             "header": [
@@ -400,14 +878,37 @@
             "body": { "mode": "raw", "raw": "{\n  \"comment\": \"Good progress, keep it up\"\n}" },
             "url": { "raw": "{{baseUrl}}/api/worklogs/{{workLogId}}/comment", "host": ["{{baseUrl}}"], "path": ["api", "worklogs", "{{workLogId}}", "comment"] }
           }
+        },
+        {
+          "name": "Update reviewed work log (expect 409)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 409', () => pm.response.to.have.status(409));"
+          ]}}],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{internToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completedWork\": \"trying to edit after review\",\n  \"currentWork\": \"y\",\n  \"hoursWorked\": 3,\n  \"nextDayPlan\": \"z\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/worklogs/{{workLogId}}", "host": ["{{baseUrl}}"], "path": ["api", "worklogs", "{{workLogId}}"] }
+          }
         }
       ]
     },
     {
-      "name": "Dashboard",
+      "name": "7. Dashboard",
       "item": [
         {
           "name": "Admin dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Has recentActivity array', () => pm.expect(json.recentActivity).to.be.an('array'));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
@@ -416,10 +917,42 @@
         },
         {
           "name": "Intern dashboard",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.test('Has recentFeedback array', () => pm.expect(json.recentFeedback).to.be.an('array'));"
+          ]}}],
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
             "url": { "raw": "{{baseUrl}}/api/dashboard/intern", "host": ["{{baseUrl}}"], "path": ["api", "dashboard", "intern"] }
+          }
+        },
+        {
+          "name": "Intern accessing admin dashboard (expect 403)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 403', () => pm.response.to.have.status(403));"
+          ]}}],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{internToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/dashboard/admin", "host": ["{{baseUrl}}"], "path": ["api", "dashboard", "admin"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Cleanup",
+      "item": [
+        {
+          "name": "Delete project (now succeeds, task removed)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+          ]}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": { "raw": "{{baseUrl}}/api/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["api", "projects", "{{projectId}}"] }
           }
         }
       ]
