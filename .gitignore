@@ -1,0 +1,28 @@
+# Backend (Maven / Java)
+backend/target/
+*.log
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+HELP.md
+
+# Environment
+.env
+*.env
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+
+# Frontend (Node/React) - added ahead for when the frontend is built
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env
+
+# OS
+Thumbs.db
