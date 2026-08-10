@@ -4,21 +4,23 @@ A full-stack web application for managing internship students: administrators/su
 projects and tasks, review submissions, and provide feedback; interns view assigned work, update
 progress, and submit daily work logs.
 
-This repository currently contains the **backend** (`backend/`). The frontend will be added under
-`frontend/` in a subsequent phase of this project.
+This repository contains both halves of the system: the **backend** (`backend/`) and the
+**frontend** (`frontend/`). See [`frontend/README.md`](frontend/README.md) for frontend-specific
+setup, page overview, and design notes.
 
-## Tech stack (backend)
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Language | Java 21 |
-| Framework | Spring Boot 3.3 |
+| Backend language | Java 21 |
+| Backend framework | Spring Boot 3.3 |
 | Build | Maven |
 | Database | MongoDB (via Spring Data MongoDB — **no JPA/Hibernate**) |
 | Security | Spring Security + JWT (jjwt) |
 | Validation | Jakarta Bean Validation |
 | API docs | springdoc-openapi (Swagger UI) |
-| Tests | JUnit 5 + Mockito + Spring Security Test |
+| Backend tests | JUnit 5 + Mockito + Spring Security Test |
+| Frontend | React 19 (Vite) + Tailwind CSS, react-router-dom, react-hook-form, axios |
 
 ## Prerequisites
 
@@ -83,13 +85,28 @@ and logs the seeded credentials to the console.
 | Intern | `kamala@intern.com` | `Intern@123` | active |
 | Intern | `sunil@intern.com` | `Intern@123` | deactivated (demonstrates activate/deactivate) |
 
-### 5. Run tests
+### 5. Run the frontend
+
+In a separate terminal, with the backend still running:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Opens on **http://localhost:5173** (the backend's CORS config only allows this exact origin — see
+`frontend/vite.config.js`, which pins the dev server to port 5173 for this reason). Log in with any
+of the seeded credentials above; the login page also displays them for convenience.
+
+### 6. Run tests
 
 ```bash
 mvn test
 ```
 
-### 6. API documentation (Swagger)
+### 7. API documentation (Swagger)
 
 Once the app is running, open **http://localhost:8080/swagger-ui.html**. Click **Authorize**,
 paste a JWT obtained from `POST /api/auth/login`, and try any endpoint directly from the browser.
@@ -134,6 +151,7 @@ Any transition outside this diagram is rejected with `409 Conflict`.
   decisions for this project.
 - [`docs/postman_collection.json`](docs/postman_collection.json) — importable Postman collection
   covering every endpoint.
+- [`frontend/README.md`](frontend/README.md) — frontend setup, page overview, and design notes.
 
 ## Project structure
 
@@ -149,6 +167,14 @@ backend/
     security/     JWT issuing/validation, filter, UserDetailsService
     exception/    Custom exceptions and the global exception handler
     util/         Small stateless helpers (security context access, pageable construction)
+frontend/
+  src/
+    api/          One axios-based file per backend resource
+    context/      AuthContext (token/user state, localStorage rehydration)
+    components/   layout/ (Sidebar, Navbar), routing/ (ProtectedRoute), ui/ (shared primitives)
+    pages/        admin/ and intern/ screens
+    hooks/        useAuth, useApi
+    utils/        constants (enums, status colours), formatters, errorHandler
 docs/
   data-model.md
   postman_collection.json
